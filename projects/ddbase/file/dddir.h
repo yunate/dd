@@ -85,7 +85,6 @@ public:
     */
     static void enum_dir_first_level(const std::wstring& dir_path, std::vector<dddir::enum_dir_info>& result);
     static void enum_dir_first_level(const std::wstring& dir_path, const std::function<bool(const dddir::enum_dir_info& file_info)>& call_back);
-    static bool enum_dir_first_level_checked(const std::wstring& dir_path, const std::function<bool(const dddir::enum_dir_info& file_info)>& call_back);
 
     /** 枚举目录 广度优先
     @param [in] dir_path 目录路径
