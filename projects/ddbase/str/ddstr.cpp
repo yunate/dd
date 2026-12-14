@@ -64,6 +64,18 @@ static bool utf16_8_core(char* dest, size_t* destLen, const wchar_t* src, size_t
     *destLen = 0;
     for (size_t i = 0; i < srcLen; ++i) {
         unsigned long unic = src[i];
+        if (unic >= 0xD800 && unic <= 0xDBFF) {
+            if (i + 1 == srcLen) {
+                return false;
+            }
+            const unsigned long low_surrogate = src[++i];
+            if (low_surrogate < 0xDC00 || low_surrogate > 0xDFFF) {
+                return false;
+            }
+            unic = 0x10000 + ((unic - 0xD800) << 10) + (low_surrogate - 0xDC00);
+        } else if (unic >= 0xDC00 && unic <= 0xDFFF) {
+            return false;
+        }
         if (unic <= 0x0000007F) {
             // * U-00000000 - U-0000007F:  0xxxxxxx
             if (!dest) {
@@ -151,7 +163,7 @@ static bool utf8_16_core(wchar_t* dest, size_t* destLen, const char* src, size_t
             destPos++;
             continue;
         }
-        if (c < 0xC0) {
+        if (c < 0xC2 || c > 0xF4) {
             break;
         }
         for (numAdds = 1; numAdds < 5; numAdds++) {
@@ -172,6 +184,12 @@ static bool utf8_16_core(wchar_t* dest, size_t* destLen, const char* src, size_t
             value <<= 6;
             value |= (c2 - 0x80);
         } while (--numAdds);
+
+        if (numAdds != 0 || (c >= 0xE0 && value < 0x800)
+            || (c >= 0xF0 && value < 0x10000)
+            || (value >= 0xD800 && value <= 0xDFFF)) {
+            break;
+        }
 
         if (value < 0x10000) {
             if (dest) {

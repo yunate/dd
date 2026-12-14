@@ -27,7 +27,7 @@ std::string ddmoudle_utils::get_moudle_pathA(HMODULE moudle /* = NULL */)
         }
     }
 
-    const u32 buffsize = 1024;
+    const u32 buffsize = 32'768 * 3;
     char buff[buffsize];
     u32 size = (u32)::GetModuleFileNameA(moudle, buff, buffsize);
     if (size == 0) {
@@ -48,7 +48,7 @@ std::wstring ddmoudle_utils::get_moudle_pathW(HMODULE moudle /* = NULL */)
         }
     }
 
-    const u32 buffsize = 1024;
+    const u32 buffsize = 32'768;
     wchar_t buff[buffsize];
     u32 size = (u32)::GetModuleFileNameW(moudle, buff, buffsize);
     if (size == 0) {
