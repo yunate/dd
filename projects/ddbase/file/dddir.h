@@ -16,6 +16,7 @@ public:
     @param [in] path 路径
     */
     static bool is_dir(const std::wstring& path);
+    static bool is_file(const std::wstring& path);
 
     /** 判断文件或文件夹是否存在
     @param [in] path 路径
@@ -84,6 +85,7 @@ public:
     */
     static void enum_dir_first_level(const std::wstring& dir_path, std::vector<dddir::enum_dir_info>& result);
     static void enum_dir_first_level(const std::wstring& dir_path, const std::function<bool(const dddir::enum_dir_info& file_info)>& call_back);
+    static bool enum_dir_first_level_checked(const std::wstring& dir_path, const std::function<bool(const dddir::enum_dir_info& file_info)>& call_back);
 
     /** 枚举目录 广度优先
     @param [in] dir_path 目录路径

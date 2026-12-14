@@ -2,6 +2,7 @@
 #include "ddbase/stdafx.h"
 #include "ddbase/file/dddir.h"
 #include "ddbase/file/ddpath.h"
+#include "ddbase/ddexec_guard.hpp"
 
 #include <queue>
 #include <winternl.h>
@@ -12,14 +13,14 @@ namespace NSP_DD {
 
 bool dddir::is_dir(const std::wstring& path)
 {
-    DWORD ftyp = ::GetFileAttributes(path.c_str());
+    const DWORD attributes = ::GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
 
-    if (ftyp & FILE_ATTRIBUTE_DIRECTORY) {
-        // 这是一个文件夹
-        return true;
-    }
-
-    return false;
+bool dddir::is_file(const std::wstring& path)
+{
+    const DWORD attributes = ::GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
 }
 
 bool dddir::is_path_exist(const std::wstring& file_path)
@@ -289,6 +290,41 @@ static bool NT_enum_dir_first_level(const std::wstring& dir_path, std::vector<dd
     }
     ::CloseHandle(hdir);
     return true;
+}
+
+bool dddir::enum_dir_first_level_checked(const std::wstring& dir_path, const std::function<bool(const dddir::enum_dir_info& file_info)>& call_back)
+{
+    if (!call_back) {
+        ::SetLastError(ERROR_INVALID_PARAMETER);
+        return false;
+    }
+    WIN32_FIND_DATAW entry{};
+    const HANDLE find_handle = ::FindFirstFileW(ddpath::join(dir_path, L"*").c_str(), &entry);
+    if (find_handle == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    const ddexec_guard close_handle([find_handle] {
+        const DWORD error = ::GetLastError();
+        ::FindClose(find_handle);
+        ::SetLastError(error);
+    });
+    do {
+        const std::wstring name(entry.cFileName);
+        if (name == L"." || name == L"..") {
+            continue;
+        }
+        enum_dir_info info;
+        info.name = name;
+        info.is_dir = (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        info.is_hidden = (entry.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) != 0;
+        if (!info.is_dir) {
+            info.file_size = static_cast<s64>((static_cast<u64>(entry.nFileSizeHigh) << 32) | entry.nFileSizeLow);
+        }
+        if (call_back(info)) {
+            return true;
+        }
+    } while (::FindNextFileW(find_handle, &entry));
+    return ::GetLastError() == ERROR_NO_MORE_FILES;
 }
 
 void dddir::enum_dir_first_level(const std::wstring& dir_path, std::vector<dddir::enum_dir_info>& result)
