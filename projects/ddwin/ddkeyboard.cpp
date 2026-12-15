@@ -30,6 +30,14 @@ bool ddkeyboard::on_msg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     hWnd;
     bool result = false;
+    if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN || msg == WM_KEYUP || msg == WM_SYSKEYUP) &&
+        (wParam == VK_CONTROL || wParam == VK_SHIFT || wParam == VK_MENU)) {
+        const auto scan = LOBYTE(HIWORD(lParam));
+        if (scan != 0) {
+            const auto prefix = (HIWORD(lParam) & KF_EXTENDED) ? 0xe000u : 0u;
+            wParam = ::MapVirtualKeyW(prefix | scan, MAPVK_VSC_TO_VK_EX);
+        }
+    }
     switch (msg)
     {
     case WM_KEYDOWN:
