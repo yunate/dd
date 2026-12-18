@@ -20,6 +20,7 @@ public:
     // 显示隐藏
     static void show(HWND hwnd, bool show);
     static bool is_show(HWND hwnd);
+    static bool raise_window(HWND hwnd);
 
     // 最大化/最小化
     static void to_max(HWND hwnd);
@@ -92,6 +93,12 @@ inline void ddwindow_utils::show(HWND hwnd, bool show)
 inline bool ddwindow_utils::is_show(HWND hwnd)
 {
     return TRUE == ::IsWindowVisible(hwnd);
+}
+
+inline bool ddwindow_utils::raise_window(HWND hwnd)
+{
+    return TRUE == ::SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 
 inline void ddwindow_utils::to_max(HWND hwnd)
